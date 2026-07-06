@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>face-RT</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #07090d;
+  color: #e8eaf0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Topbar ── */
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 28px;
+  background: #0d1017;
+  border-bottom: 1px solid #1e2530;
+  position: sticky; top: 0; z-index: 10;
+}
+.logo {
+  font-family: 'Space Mono', monospace;
+  font-size: 16px; font-weight: 700;
+  color: #00e5b0; letter-spacing: -0.5px;
+  display: flex; align-items: center; gap: 10px;
+}
+.logo-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  background: #00e5b0;
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0,229,176,0.4); }
+  50% { box-shadow: 0 0 0 6px rgba(0,229,176,0); }
+}
+.badges { display: flex; gap: 8px; }
+.badge {
+  font-family: 'Space Mono', monospace;
+  font-size: 10px; padding: 4px 10px;
+  border-radius: 4px; border: 1px solid;
+}
+.badge.trt { color: #4da6ff; border-color: #1a3a5c; background: #0d1f33; }
+.badge.knn { color: #b48eff; border-color: #2d1a5c; background: #16102e; }
+.badge.status { color: #00e5b0; border-color: #004433; background: #001a14; }
+
+/* ── Layout ── */
+.layout {
+  display: grid;
+  grid-template-columns: 280px 1fr 240px;
+  flex: 1;
+  min-height: 0;
+}
+
+/* ── Left Panel ── */
+.left-panel {
+  border-right: 1px solid #1e2530;
+  padding: 24px 18px;
+  display: flex; flex-direction: column; gap: 20px;
+  background: #0a0c10;
+}
+.section-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: #4a5568;
+  text-transform: uppercase; letter-spacing: 2px;
+  margin-bottom: 10px;
+}
+.upload-zone {
+  border: 1.5px dashed #232f40;
+  border-radius: 12px;
+  padding: 32px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: #0d1017;
+  position: relative;
+}
+.upload-zone:hover, .upload-zone.dragging {
+  border-color: #00e5b0;
+  background: #001a14;
+}
+.upload-zone input[type=file] {
+  position: absolute; inset: 0;
+  opacity: 0; cursor: pointer; width: 100%; height: 100%;
+}
+.upload-icon {
+  width: 40px; height: 40px; margin: 0 auto 12px;
+  background: #151f2e; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+}
+.upload-icon svg { width: 20px; height: 20px; stroke: #00e5b0; fill: none; stroke-width: 1.5; }
+.upload-text { font-size: 12px; color: #8892a4; line-height: 1.7; }
+.upload-text strong { color: #c8d0e0; font-weight: 500; }
+#file-name {
+  margin-top: 8px; font-family: 'Space Mono', monospace;
+  font-size: 9px; color: #00e5b0; word-break: break-all;
+}
+
+.threshold-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.threshold-label { font-size: 12px; color: #8892a4; }
+.threshold-val { font-family: 'Space Mono', monospace; font-size: 13px; color: #00e5b0; }
+input[type=range] {
+  width: 100%; height: 4px; appearance: none;
+  background: #1e2530; border-radius: 2px; outline: none; cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  appearance: none; width: 14px; height: 14px;
+  border-radius: 50%; background: #00e5b0; cursor: pointer;
+}
+.range-hints { display: flex; justify-content: space-between; margin-top: 5px; }
+.range-hint { font-size: 10px; color: #4a5568; }
+
+.run-btn {
+  width: 100%; padding: 13px;
+  background: #00e5b0; color: #001a14;
+  border: none; border-radius: 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 12px; font-weight: 700;
+  cursor: pointer; letter-spacing: 0.5px;
+  transition: background 0.15s, transform 0.1s;
+}
+.run-btn:hover { background: #00ffc4; }
+.run-btn:active { transform: scale(0.98); }
+.run-btn:disabled { background: #1e2530; color: #4a5568; cursor: not-allowed; }
+
+.divider { border: none; border-top: 1px solid #1e2530; }
+
+.train-btn {
+  width: 100%; padding: 11px;
+  background: transparent; color: #b48eff;
+  border: 1px solid #2d1a5c; border-radius: 10px;
+  font-family: 'Space Mono', monospace;
+  font-size: 11px; cursor: pointer;
+  transition: background 0.15s;
+}
+.train-btn:hover { background: #16102e; }
+.train-info { font-size: 10px; color: #4a5568; font-family: 'Space Mono', monospace; margin-top: 8px; }
+
+/* ── Center ── */
+.center-panel { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+
+.canvas-wrap {
+  background: #0d1017;
+  border: 1px solid #1e2530;
+  border-radius: 12px;
+  flex: 1; min-height: 340px;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden; position: relative;
+}
+.canvas-placeholder { text-align: center; }
+.canvas-icon { font-family: 'Space Mono', monospace; font-size: 52px; color: #1e2530; }
+.canvas-hint { font-size: 12px; color: #4a5568; margin-top: 10px; }
+#result-image {
+  max-width: 100%; max-height: 100%;
+  object-fit: contain; display: none;
+  border-radius: 8px;
+}
+.loading-overlay {
+  position: absolute; inset: 0;
+  background: rgba(10, 12, 16, 0.85);
+  display: flex; align-items: center; justify-content: center;
+  flex-direction: column; gap: 14px;
+  display: none;
+}
+.spinner {
+  width: 36px; height: 36px;
+  border: 2px solid #1e2530;
+  border-top-color: #00e5b0;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-family: 'Space Mono', monospace; font-size: 11px; color: #00e5b0; }
+
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.stat-card {
+  background: #0d1017; border: 1px solid #1e2530;
+  border-radius: 10px; padding: 14px 16px;
+}
+.stat-card-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 9px; color: #4a5568;
+  text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px;
+}
+.stat-card-val {
+  font-family: 'Space Mono', monospace;
+  font-size: 22px; color: #e8eaf0;
+}
+.stat-card-val.green { color: #00e5b0; }
+.stat-card-val.red { color: #e24b4a; }
+.stat-unit { font-size: 12px; color: #4a5568; }
+
+/* ── Right Panel ── */
+.right-panel {
+  border-left: 1px solid #1e2530;
+  padding: 24px 16px;
+  display: flex; flex-direction: column; gap: 14px;
+  background: #0a0c10; overflow-y: auto;
+}
+.face-card {
+  background: #0d1017; border: 1px solid #1e2530;
+  border-radius: 10px; padding: 14px;
+  animation: fadeIn 0.3s ease;
+}
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.face-card.match { border-color: #004433; }
+.face-card.nomatch { border-color: #3a1a1a; }
+.face-card-name { font-size: 14px; font-weight: 600; color: #e8eaf0; margin-bottom: 3px; }
+.face-card-dist { font-family: 'Space Mono', monospace; font-size: 10px; margin-bottom: 10px; }
+.face-card-dist.match { color: #00e5b0; }
+.face-card-dist.nomatch { color: #e24b4a; }
+.conf-bar { height: 4px; background: #1e2530; border-radius: 2px; overflow: hidden; margin-bottom: 8px; }
+.conf-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+.conf-fill.match { background: #00e5b0; }
+.conf-fill.nomatch { background: #e24b4a; }
+.conf-label { font-family: 'Space Mono', monospace; font-size: 9px; color: #4a5568; }
+
+.log-box {
+  background: #0d1017; border: 1px solid #1e2530;
+  border-radius: 10px; padding: 12px 14px;
+  flex: 1; overflow-y: auto; max-height: 200px;
+}
+.log-line { font-family: 'Space Mono', monospace; font-size: 10px; line-height: 1.9; }
+.log-line.ok { color: #00e5b0; }
+.log-line.err { color: #e24b4a; }
+.log-line.info { color: #4da6ff; }
+.log-line.warn { color: #e5a000; }
+.no-results { font-size: 12px; color: #4a5568; text-align: center; padding: 20px 0; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+  .right-panel { border-left: none; border-top: 1px solid #1e2530; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    face-RT
+  </div>
+  <div class="badges">
+    <div class="badge trt">TensorRT</div>
+    <div class="badge knn">KNN · k=3</div>
+    <div class="badge status" id="status-badge">ENGINE READY</div>
+  </div>
+</div>
+
+<div class="layout">
+
+  <!-- LEFT -->
+  <div class="left-panel">
+    <div>
+      <div class="section-label">Input Image</div>
+      <div class="upload-zone" id="drop-zone">
+        <input type="file" id="file-input" accept="image/*">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+        </div>
+        <div class="upload-text"><strong>Drop image here</strong><br>or click to browse<br>.jpg · .png · .webp</div>
+        <div id="file-name"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label">KNN Threshold</div>
+      <div class="threshold-row">
+        <span class="threshold-label">Distance cutoff</span>
+        <span class="threshold-val" id="thresh-val">0.60</span>
+      </div>
+      <input type="range" id="threshold" min="1" max="99" value="60">
+      <div class="range-hints">
+        <span class="range-hint">strict</span>
+        <span class="range-hint">lenient</span>
+      </div>
+    </div>
+
+    <button class="run-btn" id="run-btn" disabled>▶ RUN RECOGNITION</button>
+
+    <hr class="divider">
+
+    <div>
+      <div class="section-label">Training</div>
+      <button class="train-btn" id="train-btn">⚙ RETRAIN KNN MODEL</button>
+      <div class="train-info" id="train-info">dataset/ folder</div>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="center-panel">
+    <div class="canvas-wrap" id="canvas-wrap">
+      <div class="canvas-placeholder" id="placeholder">
+        <div class="canvas-icon">[ ]</div>
+        <div class="canvas-hint">Upload an image to begin recognition</div>
+      </div>
+      <img id="result-image" alt="Recognition result">
+      <div class="loading-overlay" id="loading">
+        <div class="spinner"></div>
+        <div class="loading-text">Running TensorRT inference...</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-card-label">Faces detected</div>
+        <div class="stat-card-val" id="stat-faces">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Matched</div>
+        <div class="stat-card-val green" id="stat-matched">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Unknown</div>
+        <div class="stat-card-val red" id="stat-unknown">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-card-label">Infer time</div>
+        <div class="stat-card-val" id="stat-ms">—<span class="stat-unit"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="right-panel">
+    <div class="section-label">Face Results</div>
+    <div id="face-results">
+      <div class="no-results">No results yet</div>
+    </div>
+    <div class="section-label" style="margin-top:8px">System Log</div>
+    <div class="log-box" id="log-box">
+      <div class="log-line info">[SYS] face-RT ready</div>
+      <div class="log-line ok">[TRT] engine loaded</div>
+      <div class="log-line ok">[KNN] model loaded</div>
+      <div class="log-line ok">[HAAR] detector ready</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const fileInput = document.getElementById('file-input');
+const dropZone = document.getElementById('drop-zone');
+const fileName = document.getElementById('file-name');
+const runBtn = document.getElementById('run-btn');
+const trainBtn = document.getElementById('train-btn');
+const threshSlider = document.getElementById('threshold');
+const threshVal = document.getElementById('thresh-val');
+const resultImg = document.getElementById('result-image');
+const placeholder = document.getElementById('placeholder');
+const loading = document.getElementById('loading');
+const logBox = document.getElementById('log-box');
+const faceResults = document.getElementById('face-results');
+
+let selectedFile = null;
+
+function addLog(msg, type = 'info') {
+  const line = document.createElement('div');
+  line.className = 'log-line ' + type;
+  line.textContent = msg;
+  logBox.appendChild(line);
+  logBox.scrollTop = logBox.scrollHeight;
+}
+
+threshSlider.addEventListener('input', () => {
+  threshVal.textContent = (threshSlider.value / 100).toFixed(2);
+});
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) selectFile(e.target.files[0]);
+});
+
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragging'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragging'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('dragging');
+  if (e.dataTransfer.files[0]) selectFile(e.dataTransfer.files[0]);
+});
+
+function selectFile(file) {
+  selectedFile = file;
+  fileName.textContent = file.name;
+  runBtn.disabled = false;
+  addLog(`[INPUT] ${file.name} (${(file.size/1024).toFixed(1)} KB)`, 'info');
+}
+
+runBtn.addEventListener('click', async () => {
+  if (!selectedFile) return;
+  runBtn.disabled = true;
+  loading.style.display = 'flex';
+  placeholder.style.display = 'none';
+  resultImg.style.display = 'none';
+  faceResults.innerHTML = '';
+  addLog('[RUN] Sending to server...', 'info');
+
+  const fd = new FormData();
+  fd.append('image', selectedFile);
+  fd.append('threshold', (threshSlider.value / 100).toFixed(2));
+
+  try {
+    const res = await fetch('/recognize', { method: 'POST', body: fd });
+    const data = await res.json();
+
+    if (data.error) {
+      addLog('[ERR] ' + data.error, 'err');
+    } else {
+      // Show image
+      resultImg.src = 'data:image/jpeg;base64,' + data.image;
+      resultImg.style.display = 'block';
+
+      // Stats
+      const matched = data.faces.filter(f => f.matched).length;
+      const unknown = data.faces.length - matched;
+      document.getElementById('stat-faces').textContent = data.face_count;
+      document.getElementById('stat-matched').textContent = matched;
+      document.getElementById('stat-unknown').textContent = unknown;
+      document.getElementById('stat-ms').innerHTML = data.total_ms + '<span class="stat-unit">ms</span>';
+
+      // Face cards
+      if (data.faces.length === 0) {
+        faceResults.innerHTML = '<div class="no-results">No faces detected</div>';
+        addLog('[HAAR] No faces found', 'warn');
+      } else {
+        data.faces.forEach((f, i) => {
+          const conf = f.matched ? Math.round((1 - f.dist) * 100) : Math.round(f.dist * 100);
+          const card = document.createElement('div');
+          card.className = 'face-card ' + (f.matched ? 'match' : 'nomatch');
+          card.innerHTML = `
+            <div class="face-card-name">${f.label}</div>
+            <div class="face-card-dist ${f.matched ? 'match' : 'nomatch'}">
+              dist: ${f.dist} · ${f.matched ? 'MATCH' : 'NO MATCH'}
+            </div>
+            <div class="conf-bar">
+              <div class="conf-fill ${f.matched ? 'match' : 'nomatch'}" style="width:${f.matched ? Math.round((1-f.dist)*100) : Math.round(f.dist*100)}%"></div>
+            </div>
+            <div class="conf-label">face #${i+1} · ${f.infer_ms}ms</div>
+          `;
+          faceResults.appendChild(card);
+          addLog(`[KNN] ${f.label} · dist: ${f.dist}`, f.matched ? 'ok' : 'err');
+        });
+      }
+      addLog(`[DONE] ${data.total_ms}ms total`, 'ok');
+    }
+  } catch (err) {
+    addLog('[ERR] Network error: ' + err.message, 'err');
+  }
+
+  loading.style.display = 'none';
+  runBtn.disabled = false;
+});
+
+trainBtn.addEventListener('click', async () => {
+  if (!confirm('Retrain KNN on dataset/? This may take a minute.')) return;
+  trainBtn.disabled = true;
+  trainBtn.textContent = '⟳ TRAINING...';
+  addLog('[TRAIN] Starting retraining...', 'warn');
+
+  try {
+    const res = await fetch('/retrain', { method: 'POST' });
+    const data = await res.json();
+    if (data.success) {
+      addLog('[TRAIN] Complete! Model reloaded.', 'ok');
+      document.getElementById('train-info').textContent = 'Retrained ✓';
+    } else {
+      addLog('[TRAIN] Failed: ' + data.error, 'err');
+    }
+  } catch (err) {
+    addLog('[TRAIN] Error: ' + err.message, 'err');
+  }
+
+  trainBtn.disabled = false;
+  trainBtn.textContent = '⚙ RETRAIN KNN MODEL';
+});
+</script>
+</body>
+</html>
